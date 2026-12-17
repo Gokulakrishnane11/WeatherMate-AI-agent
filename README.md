@@ -58,9 +58,9 @@ In your GitHub repository, go to **Settings → Secrets and variables → Action
 | --- | --- | --- |
 | `GMAIL_SENDER_EMAIL` | Yes | Gmail address used to send the daily briefing. |
 | `GMAIL_APP_PASSWORD` | Yes | 16-character Google App Password (never use your main Gmail password). |
-| `WEATHER_LOCATION` | Yes | Display name of your location (e.g., `Bengaluru, Karnataka, India`). |
-| `WEATHER_LATITUDE` | Yes | Latitude coordinate (e.g., `12.9719`). |
-| `WEATHER_LONGITUDE` | Yes | Longitude coordinate (e.g., `77.5937`). |
+| `WEATHER_LOCATION` | Yes | Default city or display name for scheduled runs (e.g., `Bengaluru` or `Bengaluru, Karnataka, India`). Coordinates are geocoded automatically if latitude/longitude secrets are omitted. |
+| `WEATHER_LATITUDE` | Optional | Fixed latitude coordinate (optional when `WEATHER_LOCATION` is provided; ignored during manual city runs). |
+| `WEATHER_LONGITUDE` | Optional | Fixed longitude coordinate (optional when `WEATHER_LOCATION` is provided; ignored during manual city runs). |
 | `RECIPIENT_EMAIL` | Optional | Recipient address (defaults to `GMAIL_SENDER_EMAIL` if omitted). |
 | `GROQ_API_KEY` | Not needed | Not required in this version because RSS summaries are used directly without LLM rewriting or hallucination risk. |
 
@@ -69,7 +69,8 @@ In your GitHub repository, go to **Settings → Secrets and variables → Action
 1. Push `WeatherMate-AI` to your GitHub repository.
 2. Add the GitHub Secrets listed above.
 3. Open the **Actions** tab → select **Daily Weather and News Briefing** → click **Run workflow** (`workflow_dispatch`).
-4. Inspect the workflow logs (no credentials are logged) and verify receipt of the email.
+4. Enter a `city` (defaults to `Chennai`) and run the workflow; `daily_report.py` automatically geocodes the entered city.
+5. Inspect the workflow logs (no credentials are logged) and verify receipt of the email.
 
 ## Running Tests
 

@@ -20,8 +20,16 @@ logging.basicConfig(
 logger = logging.getLogger("weathermate.daily_report")
 
 
-def resolve_configured_location() -> LocationResult:
-    """Resolve the target location from environment variables."""
+def resolve_configured_location(city_override: str | None = None) -> LocationResult:
+    """Resolve target location using city override, WEATHER_LOCATION, or coordinates."""
+    override_city = (
+        city_override if city_override is not None else (os.getenv("WEATHER_CITY_OVERRIDE") or "")
+    ).strip()
+    if override_city:
+        logger.info("Using workflow city override: %s", override_city)
+        matches = geocode_city(override_city)
+        return matches[0]
+
     location_name = (os.getenv("WEATHER_LOCATION") or "").strip()
     lat_raw = (os.getenv("WEATHER_LATITUDE") or "").strip()
     lon_raw = (os.getenv("WEATHER_LONGITUDE") or "").strip()
@@ -52,8 +60,8 @@ def resolve_configured_location() -> LocationResult:
         return matches[0]
 
     raise EnvironmentError(
-        "Location is not configured. Set WEATHER_LATITUDE and WEATHER_LONGITUDE "
-        "(and optionally WEATHER_LOCATION) in environment variables."
+        "Location is not configured. Set WEATHER_LOCATION (or WEATHER_LATITUDE and "
+        "WEATHER_LONGITUDE) in environment variables."
     )
 
 

@@ -309,15 +309,67 @@ class TestWeatherAndNews(unittest.TestCase):
         self.assertEqual(summary["recipient"], "recipient@example.com")
         mock_sender.assert_called_once()
 
+    def test_manual_city_override_geocodes_and_ignores_fixed_coords(self) -> None:
+        env = {
+            "WEATHER_CITY_OVERRIDE": "Chennai",
+            "WEATHER_LOCATION": "Bengaluru, Karnataka, India",
+            "WEATHER_LATITUDE": "12.9719",
+            "WEATHER_LONGITUDE": "77.5937",
+        }
+        chennai_loc = weather.LocationResult(
+            name="Chennai",
+            admin1="Tamil Nadu",
+            country="India",
+            latitude=13.08784,
+            longitude=80.27847,
+            source="manual",
+        )
+        with patch.dict(os.environ, env, clear=False), patch(
+            "daily_report.geocode_city", return_value=[chennai_loc]
+        ) as mock_geocode:
+            resolved = daily_report.resolve_configured_location()
+
+        mock_geocode.assert_called_once_with("Chennai")
+        self.assertEqual(resolved.display_name(), "Chennai, Tamil Nadu, India")
+        self.assertAlmostEqual(resolved.latitude, 13.08784)
+        self.assertAlmostEqual(resolved.longitude, 80.27847)
+
+    def test_scheduled_default_city_geocodes_without_fixed_coords(self) -> None:
+        env = {
+            "WEATHER_CITY_OVERRIDE": "",
+            "WEATHER_LOCATION": "Bengaluru",
+            "WEATHER_LATITUDE": "",
+            "WEATHER_LONGITUDE": "",
+        }
+        blr_loc = weather.LocationResult(
+            name="Bengaluru",
+            admin1="Karnataka",
+            country="India",
+            latitude=12.97194,
+            longitude=77.59369,
+            source="manual",
+        )
+        with patch.dict(os.environ, env, clear=False), patch(
+            "daily_report.geocode_city", return_value=[blr_loc]
+        ) as mock_geocode:
+            resolved = daily_report.resolve_configured_location()
+
+        mock_geocode.assert_called_once_with("Bengaluru")
+        self.assertEqual(resolved.display_name(), "Bengaluru, Karnataka, India")
+        self.assertAlmostEqual(resolved.latitude, 12.97194)
+
     def test_github_actions_workflow_yaml_valid(self) -> None:
         workflow_path = PROJECT_ROOT / ".github" / "workflows" / "daily-weather-news.yml"
         self.assertTrue(workflow_path.exists(), "GitHub Actions workflow YAML is missing.")
         content = workflow_path.read_text(encoding="utf-8")
 
-        # Validate required triggers, schedule, timezone, runner, script, and secrets
+        # Validate required triggers, schedule, timezone, manual input, runner, script, and secrets
         self.assertIn("cron: '50 15 * * *'", content)
         self.assertIn("timezone: 'Asia/Kolkata'", content)
         self.assertIn("workflow_dispatch:", content)
+        self.assertIn("description: 'Enter the city for the weather report'", content)
+        self.assertIn("default: 'Chennai'", content)
+        self.assertIn("WEATHER_CITY_OVERRIDE: ${{ github.event.inputs.city }}", content)
         self.assertIn("runs-on: ubuntu-latest", content)
         self.assertIn("python daily_report.py", content)
         for secret in (
@@ -339,6 +391,11 @@ class TestWeatherAndNews(unittest.TestCase):
             self.assertIn("workflow_dispatch", on_block)
             self.assertEqual(on_block["schedule"][0]["cron"], "50 15 * * *")
             self.assertEqual(on_block["schedule"][0]["timezone"], "Asia/Kolkata")
+            city_input = on_block["workflow_dispatch"]["inputs"]["city"]
+            self.assertEqual(city_input["description"], "Enter the city for the weather report")
+            self.assertTrue(city_input["required"])
+            self.assertEqual(city_input["type"], "string")
+            self.assertEqual(city_input["default"], "Chennai")
         except ImportError:
             pass
 

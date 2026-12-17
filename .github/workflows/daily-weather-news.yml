@@ -5,6 +5,12 @@ on:
     - cron: '50 15 * * *'
       timezone: 'Asia/Kolkata'
   workflow_dispatch:
+    inputs:
+      city:
+        description: 'Enter the city for the weather report'
+        required: true
+        type: string
+        default: 'Chennai'
 
 jobs:
   send-daily-briefing:
@@ -32,4 +38,5 @@ jobs:
           WEATHER_LOCATION: ${{ secrets.WEATHER_LOCATION }}
           WEATHER_LATITUDE: ${{ secrets.WEATHER_LATITUDE }}
           WEATHER_LONGITUDE: ${{ secrets.WEATHER_LONGITUDE }}
+          WEATHER_CITY_OVERRIDE: ${{ github.event.inputs.city }}
         run: python daily_report.py
