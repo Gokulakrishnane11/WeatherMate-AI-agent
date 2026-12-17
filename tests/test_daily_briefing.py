@@ -364,7 +364,7 @@ class TestWeatherAndNews(unittest.TestCase):
         content = workflow_path.read_text(encoding="utf-8")
 
         # Validate required triggers, schedule, timezone, manual input, runner, script, and secrets
-        self.assertIn("cron: '50 15 * * *'", content)
+        self.assertIn("cron: '0 7 * * *'", content)
         self.assertIn("timezone: 'Asia/Kolkata'", content)
         self.assertIn("workflow_dispatch:", content)
         self.assertIn("description: 'Enter the city for the weather report'", content)
@@ -389,7 +389,7 @@ class TestWeatherAndNews(unittest.TestCase):
             on_block = parsed.get("on") or parsed.get(True)
             self.assertIn("schedule", on_block)
             self.assertIn("workflow_dispatch", on_block)
-            self.assertEqual(on_block["schedule"][0]["cron"], "50 15 * * *")
+            self.assertEqual(on_block["schedule"][0]["cron"], "0 7 * * *")
             self.assertEqual(on_block["schedule"][0]["timezone"], "Asia/Kolkata")
             city_input = on_block["workflow_dispatch"]["inputs"]["city"]
             self.assertEqual(city_input["description"], "Enter the city for the weather report")
